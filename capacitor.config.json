@@ -1,0 +1,6 @@
+{
+  "appId": "com.example.skydive3d",
+  "appName": "Скайдайв 3D",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}
