@@ -122,7 +122,7 @@ body[data-ph="menu"] #hud,body[data-ph="map"] #hud,body[data-ph="load"] #hud,bod
 #maphint{font-size:13px;color:#b9d3f3;min-height:34px;margin:4px 0 8px}
 .mini{font-size:12px;color:#9db8da}
 </style>
-<div class="scr" id="s-load"><div class="card"><h2>Генерирую мир…</h2><p>Горы, озёра, поля и облака.</p></div></div>
+<div class="scr" id="s-load"><div class="card"><h2>Генерирую мир…</h2><p>Горы, озёра, поля и облака.</p><div style="margin-top:12px;height:6px;background:rgba(255,255,255,.12);border-radius:99px;overflow:hidden"><div id="loadbar" style="height:100%;width:0%;background:linear-gradient(90deg,#ff5a3c,#ffc83d);border-radius:99px;transition:width .15s linear"></div></div></div></div>
 
 <div class="scr" id="s-menu" hidden><div class="card">
   <h1>СКАЙ<span>ДАЙВ</span> 3D</h1>
@@ -189,18 +189,9 @@ function gnoise(x,y,k,o){
 function fbm(u,v,k,oct,o){var s=0,a=1,t=0;for(var i=0;i<oct;i++){var kk=k<<i;s+=a*gnoise(u*kk,v*kk,kk,o+i);t+=a;a*=.5}return s/t}
 
 var AF=[];
-var H_MIN=-200,H_RANGE=2000;
-function packHeight(h,arr,idx){
-  var t=clamp((h-H_MIN)/H_RANGE,0,1),v=Math.round(t*65535);
-  arr[idx]=(v>>8)&255;arr[idx+1]=v&255;arr[idx+2]=0;arr[idx+3]=255;
-}
-var hd=new Float32Array(N*N),hd0=new Float32Array(N*N),fd=new Float32Array(N*N),hbytes=new Uint8Array(N*N*4),nd=new Uint8Array(N*N*4);
-var htex=new THREE.DataTexture(hbytes,N,N,THREE.RGBAFormat,THREE.UnsignedByteType);
+var hd=new Float32Array(N*N*4),hd0=new Float32Array(N*N),fd=new Float32Array(N*N),nd=new Uint8Array(N*N*4);
+var htex=new THREE.DataTexture(hd,N,N,THREE.RGBAFormat,THREE.FloatType);
 htex.wrapS=htex.wrapT=THREE.RepeatWrapping;htex.minFilter=htex.magFilter=THREE.NearestFilter;htex.generateMipmaps=false;
-function syncHeightTex(){
-  for(var i=0;i<N*N;i++)packHeight(hd[i],hbytes,i*4);
-  htex.needsUpdate=true;
-}
 var ntex=new THREE.DataTexture(nd,N,N,THREE.RGBAFormat,THREE.UnsignedByteType);
 ntex.wrapS=ntex.wrapT=THREE.RepeatWrapping;ntex.magFilter=THREE.LinearFilter;ntex.minFilter=THREE.LinearMipmapLinearFilter;ntex.generateMipmaps=true;
 
@@ -216,33 +207,69 @@ function applyTheme(){
   SKYZ.value.set(t.zen[0],t.zen[1],t.zen[2]);WAT1.value.set(t.w1[0],t.w1[1],t.w1[2]);WAT2.value.set(t.w2[0],t.w2[1],t.w2[2]);
   TREET.value.set(t.tt[0],t.tt[1],t.tt[2]);TREES.value=t.ts;GRA.value.set(t.ga[0],t.ga[1],t.ga[2]);GRB.value.set(t.gb[0],t.gb[1],t.gb[2]);THU.value=t.th;
 }
-function genWorld(seed){
-  SEED=seed|0;
-  for(var j=0;j<N;j++)for(var i=0;i<N;i++){
-    var u=i/N,v=j/N;
-    var a=fbm(u,v,3,6,0)*1.4;
-    var mm=fbm(u,v,2,3,20)*1.4;
-    var dcen=Math.hypot(wrapD(i*TEX-P/2),wrapD(j*TEX-P/2));
-    var des=G.loc==='desert';
-    var mount=sm(-.02,.42,mm)*(des?sm(3500,6500,dcen):sm(2600,4800,dcen))*(des?.8:1);
-    var rid=1-Math.abs(fbm(u,v,4,5,40)*1.9);
-    var h=38+26*a;
-    if(des){var dnr=1-Math.abs(fbm(u,v,10,3,90)*1.6);h=10+8*a+22*Math.pow(Math.max(dnr,0),2)*(.5+.5*sm(-.3,.3,a))}
-    h+=mount*(900*Math.pow(Math.max(rid,0),1.5)+140*a+90);
-    var lk=fbm(u,v,3,3,60)*1.4;
-    var lake=(des?sm(0,-.2,lk):sm(-.18,-.32,lk))*(1-mount*.8)*sm(1500,2600,dcen);
-    h=h*(1-lake)-24*lake;
-    var idx=j*N+i;
-    hd[idx]=h;hd0[idx]=h;
-    var fv=clamp(fbm(u,v,12,4,80)*1.7+.6,0,1);
-    if(des)fv=fv>.8?clamp(.5+(fv-.8)*3,0,1):fv*.3;
-    fd[idx]=fv*sm(1300,2600,dcen);
-  }
-  placeAirfields(seed);
-  placeTowns(seed);
-  rebuildNormals();
-  syncHeightTex();
+function genWorldCell(i,j){
+  var u=i/N,v=j/N;
+  var a=fbm(u,v,3,6,0)*1.4;
+  var mm=fbm(u,v,2,3,20)*1.4;
+  var dcen=Math.hypot(wrapD(i*TEX-P/2),wrapD(j*TEX-P/2));
+  var des=G.loc==='desert';
+  var mount=sm(-.02,.42,mm)*(des?sm(3500,6500,dcen):sm(2600,4800,dcen))*(des?.8:1);
+  var rid=1-Math.abs(fbm(u,v,4,5,40)*1.9);
+  var h=38+26*a;
+  if(des){var dnr=1-Math.abs(fbm(u,v,10,3,90)*1.6);h=10+8*a+22*Math.pow(Math.max(dnr,0),2)*(.5+.5*sm(-.3,.3,a))}
+  h+=mount*(900*Math.pow(Math.max(rid,0),1.5)+140*a+90);
+  var lk=fbm(u,v,3,3,60)*1.4;
+  var lake=(des?sm(0,-.2,lk):sm(-.18,-.32,lk))*(1-mount*.8)*sm(1500,2600,dcen);
+  h=h*(1-lake)-24*lake;
+  var idx=j*N+i;
+  hd[idx*4]=h;hd0[idx]=h;
+  var fv=clamp(fbm(u,v,12,4,80)*1.7+.6,0,1);
+  if(des)fv=fv>.8?clamp(.5+(fv-.8)*3,0,1):fv*.3;
+  fd[idx]=fv*sm(1300,2600,dcen);
 }
+function setLoadProgress(pct,txt){
+  var el=$('s-load');
+  if(!el)return;
+  var card=el.querySelector('.card');
+  if(!card)return;
+  var p=card.querySelector('p');
+  var h=card.querySelector('h2');
+  if(h)h.textContent=txt||'Генерирую мир…';
+  if(p)p.textContent=(pct!=null?Math.round(pct)+'% · ':'')+'Горы, озёра, поля и облака.';
+  var bar=$('loadbar');
+  if(bar&&pct!=null)bar.style.width=Math.max(0,Math.min(100,pct))+'%';
+}
+/* Асинхронная генерация мира — не блокирует UI (важно для APK / WebView) */
+function genWorld(seed,onDone){
+  SEED=seed|0;
+  var j=0, ROWS=24; // строк за один кадр
+  setLoadProgress(0,'Генерирую рельеф…');
+  function chunk(){
+    var end=Math.min(j+ROWS,N);
+    for(;j<end;j++){
+      for(var i=0;i<N;i++) genWorldCell(i,j);
+    }
+    var pct=(j/N)*85;
+    setLoadProgress(pct,'Генерирую рельеф…');
+    if(j<N){
+      setTimeout(chunk,0);
+      return;
+    }
+    setLoadProgress(88,'Аэродромы и города…');
+    setTimeout(function(){
+      try{
+        placeAirfields(seed);
+        placeTowns(seed);
+        rebuildNormals();
+        htex.needsUpdate=true;
+        setLoadProgress(100,'Готово');
+      }catch(ex){showErr(ex&&ex.message?ex.message:String(ex));}
+      if(onDone) onDone();
+    },0);
+  }
+  setTimeout(chunk,0);
+}
+
 /* до трёх аэродромов: плоская полоса 1 км, ангары и самолёты рисуются отдельно */
 function flattenAF(x,z,hh,H0){
   var c=Math.cos(hh),sn=Math.sin(hh);
@@ -251,7 +278,7 @@ function flattenAF(x,z,hh,H0){
     if(Math.abs(dx)>800||Math.abs(dz)>800)continue;
     var lx=dx*c+dz*sn,lz=-dx*sn+dz*c;
     var w=(1-sm(520,620,Math.abs(lx)))*(1-sm(110,200,Math.abs(lz)));
-    if(w>0){var id=j*N+i;hd0[id]=lerp(hd0[id],H0,w);hd[id]=hd0[id]}
+    if(w>0){var id=j*N+i;hd0[id]=lerp(hd0[id],H0,w);hd[id*4]=hd0[id]}
   }
 }
 /* до трёх аэродромов; первый — домашний, возле центра карты: рядом с ним площадка приземления */
@@ -279,7 +306,7 @@ function flattenTown(x,z,r,H0){
     if(Math.abs(dx)>r*1.5||Math.abs(dz)>r*1.5)continue;
     var d=Math.hypot(dx,dz);if(d>=r*1.45)continue;
     var w=1-sm(r*.9,r*1.4,d),id=j*N+i;
-    hd0[id]=lerp(hd0[id],H0,w);hd[id]=hd0[id];fd[id]*=(1-w);
+    hd0[id]=lerp(hd0[id],H0,w);hd[id*4]=hd0[id];fd[id]*=(1-w);
   }
 }
 function placeTowns(seed){
@@ -300,24 +327,4 @@ function rebuildNormals(){
     var jm=((j-1+N)%N)*N,jp=((j+1)%N)*N,jc=j*N;
     for(var i=0;i<N;i++){
       var im=(i-1+N)%N,ip=(i+1)%N;
-      var nx=(hd[jc+im]-hd[jc+ip])/(2*TEX),nz=(hd[jm+i]-hd[jp+i])/(2*TEX);
-      var l=Math.sqrt(nx*nx+1+nz*nz),k=(jc+i)*4;
-      nd[k]=((nx/l)*.5+.5)*255;nd[k+1]=((nz/l)*.5+.5)*255;nd[k+2]=fd[jc+i]*255;nd[k+3]=255;
-    }
-  }
-  ntex.needsUpdate=true;
-}
-function wrapi(i){return((i%N)+N)%N}
-function groundY(x,z){
-  var fx=x/TEX,fz=z/TEX,i0=Math.floor(fx),j0=Math.floor(fz),ax=fx-i0,az=fz-j0;
-  var a=wrapi(i0),b=wrapi(i0+1),c=wrapi(j0),d=wrapi(j0+1);
-  var h00=hd[c*N+a],h10=hd[c*N+b],h01=hd[d*N+a],h11=hd[d*N+b];
-  return lerp(lerp(h00,h10,ax),lerp(h01,h11,ax),az);
-}
-function wrapD(d){return d-P*Math.floor(d/P+.5)}
-
-/* ===================== состояние ===================== */
-var G={phase:'load',view:'fp',p:new V3(),v:new V3(),q:new Q(),yaw:0,alpha:0,roll:0,heading:0,
-  tr:{flip:null,roll:null,spin:null},score:0,chain:0,lastTrick:-99,tricks:0,maxSpeed:0,
-  pt:0,openT:0,aad:false,deployAgl:0,landed:null,pad:null,nick:'',room:null,seed:1,snap:true,loc:'plains',hPrev:0,hRate:0,lean:0,lineS:new V3(0,1,0),hk:0,tw:0,twd:1,fixT:0,rw:false,fig:0,swoopMax:0,fyaw:3.14,fpit:.25,
-  lookYaw
+      var nx=(hd[(jc+im)*4]-hd[(jc+ip)*4])/(2*TEX),nz=(hd[(jm+i)*4]-hd[(j
