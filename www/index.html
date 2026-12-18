@@ -212,9 +212,9 @@ var ntex=new THREE.DataTexture(nd,N,N,THREE.RGBAFormat,THREE.UnsignedByteType);
 ntex.wrapS=ntex.wrapT=THREE.RepeatWrapping;ntex.magFilter=THREE.LinearFilter;ntex.minFilter=THREE.LinearMipmapLinearFilter;ntex.generateMipmaps=true;
 function syncHeightTex(){
   for(var i=0;i<N*N;i++){
-    var q=Math.round(((hd[i*4]+HOFF)/HSCALE)*65535);
-    if(q<0)q=0;else if(q>65535)q=65535;
-    hByte[i*4]=q>>8;hByte[i*4+1]=q&255;hByte[i*4+2]=0;hByte[i*4+3]=255;
+    var v=((hd[i*4]+HOFF)/HSCALE)*255;
+    if(v<0)v=0;else if(v>255)v=255;
+    hByte[i*4]=v;hByte[i*4+1]=0;hByte[i*4+2]=0;hByte[i*4+3]=255;
   }
   htex.needsUpdate=true;
 }
@@ -316,4 +316,7 @@ function genWorld(seed,onDone){
       if(onDone) onDone();
     }
   }
-  requestAnimati
+  requestAnimationFrame(chunk);
+}
+
+/* до 
