@@ -155,10 +155,12 @@ body[data-ph="menu"] #hud,body[data-ph="map"] #hud,body[data-ph="load"] #hud,bod
 <div id="dbg" style="position:fixed;left:6px;right:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.75);color:#9f9;font:11px/1.3 monospace;padding:6px 8px;border-radius:8px;white-space:pre-wrap;pointer-events:none;max-height:40vh;overflow:hidden"></div>
 <script>
 window.__dl=[];
-window.dbg=function(m){try{window.__dl.push(m);if(window.__dl.length>9)window.__dl.shift();var d=document.getElementById('dbg');if(d)d.textContent=window.__dl.join('\n')}catch(e){}};
+window.__t0=Date.now();
+window.dbg=function(m){try{m=(Date.now()-window.__t0)+'мс '+m;window.__dl.push(m);if(window.__dl.length>12)window.__dl.shift();var d=document.getElementById('dbg');if(d)d.textContent=window.__dl.join('\n')}catch(e){}};
 window.addEventListener('error',function(e){window.dbg('ERR: '+(e.message||'?')+' @'+(e.lineno||'?')+':'+(e.colno||'?'))});
 window.addEventListener('unhandledrejection',function(e){window.dbg('REJ: '+String(e.reason&&e.reason.message||e.reason))});
 window.dbg('page loaded');
+setInterval(function(){var d=document.getElementById('dbg');if(d&&window.__dl)d.textContent=window.__dl.join('\n')},400);
 </script>
 <script src="three.min.js"></script>
 <script>window.dbg('three: '+(typeof THREE==='undefined'?'НЕТ':'ok r'+THREE.REVISION));</script>
@@ -221,6 +223,7 @@ function applyTheme(){
   SKYZ.value.set(t.zen[0],t.zen[1],t.zen[2]);WAT1.value.set(t.w1[0],t.w1[1],t.w1[2]);WAT2.value.set(t.w2[0],t.w2[1],t.w2[2]);
   TREET.value.set(t.tt[0],t.tt[1],t.tt[2]);TREES.value=t.ts;GRA.value.set(t.ga[0],t.ga[1],t.ga[2]);GRB.value.set(t.gb[0],t.gb[1],t.gb[2]);THU.value=t.th;
 }
+window.dbg&&window.dbg('@224: function genRows(j0,j1){');
 function genRows(j0,j1){
   var des=G.loc==='desert',i,j;
   for(j=j0;j<j1;j++)for(i=0;i<N;i++){
@@ -291,11 +294,4 @@ function placeTowns(seed){
     var mn=1e9,mx=-1e9,sum=0,n=0,ok=true,a,b;
     for(a=-r;a<=r;a+=r/2)for(b=-r;b<=r;b+=r/2){var g=groundY(x+a,z+b);if(g<8)ok=false;mn=Math.min(mn,g);mx=Math.max(mx,g);sum+=g;n++}
     if(!ok||mx-mn>45)continue;
-    for(k=0;k<TOWNS.length;k++)if(Math.hypot(TOWNS[k].x-x,TOWNS[k].z-z)<900)ok=false;
-    if(!ok)continue;
-    var H0=sum/n;TOWNS.push({x:x,z:z,r:r,y:H0});flattenTown(x,z,r,H0);
-  }
-}
-function rebuildNormals(){
-  for(var j=0;j<N;j++){
-    var jm=((j-1+N)%N)*N,jp=((j+1)%N)
+    for(k=0;k<TOWNS.length;k++)i
