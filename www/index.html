@@ -199,7 +199,7 @@ var htex=new THREE.DataTexture(hbytes,N,N,THREE.RGBAFormat,THREE.UnsignedByteTyp
 htex.wrapS=htex.wrapT=THREE.RepeatWrapping;htex.minFilter=htex.magFilter=THREE.NearestFilter;htex.generateMipmaps=false;
 function syncHeightTex(){
   for(var i=0;i<N*N;i++)packHeight(hd[i],hbytes,i*4);
-  syncHeightTex();
+  htex.needsUpdate=true;
 }
 var ntex=new THREE.DataTexture(nd,N,N,THREE.RGBAFormat,THREE.UnsignedByteType);
 ntex.wrapS=ntex.wrapT=THREE.RepeatWrapping;ntex.magFilter=THREE.LinearFilter;ntex.minFilter=THREE.LinearMipmapLinearFilter;ntex.generateMipmaps=true;
@@ -320,4 +320,4 @@ function wrapD(d){return d-P*Math.floor(d/P+.5)}
 var G={phase:'load',view:'fp',p:new V3(),v:new V3(),q:new Q(),yaw:0,alpha:0,roll:0,heading:0,
   tr:{flip:null,roll:null,spin:null},score:0,chain:0,lastTrick:-99,tricks:0,maxSpeed:0,
   pt:0,openT:0,aad:false,deployAgl:0,landed:null,pad:null,nick:'',room:null,seed:1,snap:true,loc:'plains',hPrev:0,hRate:0,lean:0,lineS:new V3(0,1,0),hk:0,tw:0,twd:1,fixT:0,rw:false,fig:0,swoopMax:0,fyaw:3.14,fpit:.25,
-  lookYaw:0,loo
+  lookYaw
